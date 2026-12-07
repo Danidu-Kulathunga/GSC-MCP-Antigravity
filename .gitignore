@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+
+# Google credentials & tokens
+.gsc_token.json
+token.json
+credentials.json
+service-account*.json
+client_secret*.json
+.env
