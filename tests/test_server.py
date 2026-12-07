@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -156,3 +157,29 @@ def test_http_error_is_formatted() -> None:
     with patch("gsc_mcp.server.get_search_console_service", return_value=mock_service):
         with pytest.raises(RuntimeError, match="HTTP 403.*sufficient permission"):
             server.list_sites()
+
+
+def test_write_tools_hidden_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("GSC_READONLY", raising=False)
+    srv = server.create_server()
+    tool_names = {t.name for t in asyncio.run(srv.list_tools())}
+    assert tool_names == {
+        "list_sites",
+        "get_site",
+        "query_search_analytics",
+        "inspect_url",
+        "list_sitemaps",
+        "get_sitemap",
+    }
+    assert "submit_sitemap" not in tool_names
+    assert "delete_sitemap" not in tool_names
+
+
+def test_write_tools_exposed_when_readonly_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GSC_READONLY", "false")
+    srv = server.create_server()
+    tool_names = {t.name for t in asyncio.run(srv.list_tools())}
+    assert {"submit_sitemap", "delete_sitemap"}.issubset(tool_names)
+    assert len(tool_names) == 8

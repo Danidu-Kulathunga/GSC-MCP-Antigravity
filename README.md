@@ -59,7 +59,7 @@ uv sync
 3. Copy the service account email (`...@...iam.gserviceaccount.com`).
 4. Open [Google Search Console](https://search.google.com/search-console) → select your property → **Settings → Users and permissions → Add user** → paste the email and grant **Restricted** or **Full** access.
 
-> **Read-only by default:** The server requests `https://www.googleapis.com/auth/webmasters.readonly` unless `GSC_READONLY=false` is set (required only for `submit_sitemap` and `delete_sitemap`).
+> **Read-only by default:** When `GSC_READONLY` is unset or `true`, the server both requests the `https://www.googleapis.com/auth/webmasters.readonly` scope **and** omits `submit_sitemap` and `delete_sitemap` from the exposed MCP tool list, so the AI assistant has no route to make changes accidentally. Set `GSC_READONLY=false` only when you explicitly want sitemap write tools enabled.
 
 ---
 

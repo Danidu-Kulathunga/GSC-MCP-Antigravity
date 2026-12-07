@@ -17,12 +17,15 @@ READONLY_SCOPE = "https://www.googleapis.com/auth/webmasters.readonly"
 FULL_SCOPE = "https://www.googleapis.com/auth/webmasters"
 
 
+def is_readonly() -> bool:
+    """Return True unless GSC_READONLY is explicitly disabled."""
+    readonly = os.environ.get("GSC_READONLY", "true").strip().lower()
+    return readonly not in {"false", "0", "no"}
+
+
 def get_scopes() -> list[str]:
     """Return the OAuth/Service-Account scopes based on GSC_READONLY."""
-    readonly = os.environ.get("GSC_READONLY", "true").strip().lower()
-    if readonly in {"false", "0", "no"}:
-        return [FULL_SCOPE]
-    return [READONLY_SCOPE]
+    return [READONLY_SCOPE] if is_readonly() else [FULL_SCOPE]
 
 
 def get_credentials() -> Any:

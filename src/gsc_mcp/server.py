@@ -9,9 +9,7 @@ from typing import Any
 from googleapiclient.errors import HttpError
 from mcp.server.mcpserver import MCPServer
 
-from gsc_mcp.auth import get_search_console_service
-
-mcp = MCPServer("google-search-console")
+from gsc_mcp.auth import get_search_console_service, is_readonly
 
 
 def _default_date_range(
@@ -35,7 +33,6 @@ def _format_http_error(err: HttpError) -> str:
     return f"Google Search Console API error (HTTP {status}): {message}"
 
 
-@mcp.tool()
 def list_sites() -> dict[str, Any]:
     """List all verified Google Search Console properties and permission levels."""
     service = get_search_console_service()
@@ -47,7 +44,6 @@ def list_sites() -> dict[str, Any]:
     return {"sites": entries, "count": len(entries)}
 
 
-@mcp.tool()
 def get_site(site_url: str) -> dict[str, Any]:
     """Get metadata and permission level for a specific Search Console property.
 
@@ -61,7 +57,6 @@ def get_site(site_url: str) -> dict[str, Any]:
         raise RuntimeError(_format_http_error(err)) from err
 
 
-@mcp.tool()
 def query_search_analytics(
     site_url: str,
     start_date: str | None = None,
@@ -132,7 +127,6 @@ def query_search_analytics(
     }
 
 
-@mcp.tool()
 def inspect_url(
     site_url: str,
     inspection_url: str,
@@ -158,7 +152,6 @@ def inspect_url(
     return response.get("inspectionResult", response)
 
 
-@mcp.tool()
 def list_sitemaps(
     site_url: str,
     sitemap_index: str | None = None,
@@ -181,7 +174,6 @@ def list_sitemaps(
     return {"sitemaps": sitemaps, "count": len(sitemaps)}
 
 
-@mcp.tool()
 def get_sitemap(site_url: str, feedpath: str) -> dict[str, Any]:
     """Get status and details for a specific submitted sitemap.
 
@@ -200,7 +192,6 @@ def get_sitemap(site_url: str, feedpath: str) -> dict[str, Any]:
         raise RuntimeError(_format_http_error(err)) from err
 
 
-@mcp.tool()
 def submit_sitemap(site_url: str, feedpath: str) -> dict[str, str]:
     """Submit a sitemap to Google Search Console (requires GSC_READONLY=false).
 
@@ -216,7 +207,6 @@ def submit_sitemap(site_url: str, feedpath: str) -> dict[str, str]:
     return {"status": "submitted", "site_url": site_url, "feedpath": feedpath}
 
 
-@mcp.tool()
 def delete_sitemap(site_url: str, feedpath: str) -> dict[str, str]:
     """Delete a sitemap from Google Search Console (requires GSC_READONLY=false).
 
@@ -230,6 +220,29 @@ def delete_sitemap(site_url: str, feedpath: str) -> dict[str, str]:
     except HttpError as err:
         raise RuntimeError(_format_http_error(err)) from err
     return {"status": "deleted", "site_url": site_url, "feedpath": feedpath}
+
+
+def create_server() -> MCPServer:
+    """Create the MCP server, exposing write tools only when GSC_READONLY=false."""
+    server = MCPServer("google-search-console")
+    for tool_fn in (
+        list_sites,
+        get_site,
+        query_search_analytics,
+        inspect_url,
+        list_sitemaps,
+        get_sitemap,
+    ):
+        server.tool()(tool_fn)
+
+    if not is_readonly():
+        server.tool()(submit_sitemap)
+        server.tool()(delete_sitemap)
+
+    return server
+
+
+mcp = create_server()
 
 
 def main() -> None:

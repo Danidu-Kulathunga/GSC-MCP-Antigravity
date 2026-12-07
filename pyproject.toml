@@ -1,6 +1,6 @@
 [project]
 name = "gsc-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "Local MCP server for Google Search Console"
 readme = "README.md"
 requires-python = ">=3.10"
